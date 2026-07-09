@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1B1F3B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Anchor">
+<title>Anchor — a tracker for messy days</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B1F3B;
+    --ink-2:#2E3358;
+    --coral:#F2A65A;
+    --lavender:#8983B0;
+    --fog:#F5F1E8;
+    --sage:#7FA98C;
+    --sage-deep:#4E7A5F;
+    --hollow:#3A3F66;
+    --danger:#D9765A;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--fog);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+    padding-bottom:env(safe-area-inset-bottom);
+    padding-top:env(safe-area-inset-top);
+    overscroll-behavior-y:contain;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:0 18px 90px;}
+  button, input{touch-action:manipulation;}
+  .sky{
+    position:relative;
+    margin:0 -20px 0;
+    padding:36px 20px 28px;
+    overflow:hidden;
+    transition:background 1.2s ease;
+  }
+  .sky::after{
+    content:"";
+    position:absolute;inset:0;
+    background:inherit;
+    filter:brightness(1);
+    z-index:-1;
+  }
+  .sky-inner{position:relative;z-index:1;}
+  .greeting{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-size:26px;
+    margin:0 0 6px;
+    letter-spacing:-0.01em;
+  }
+  .subline{
+    font-size:14px;
+    color:rgba(245,241,232,0.75);
+    margin:0;
+    max-width:44ch;
+    line-height:1.5;
+  }
+  .clock{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    color:rgba(245,241,232,0.55);
+    margin-top:14px;
+    letter-spacing:0.02em;
+  }
+
+  section{margin-top:28px;}
+  .card{
+    background:var(--ink-2);
+    border-radius:16px;
+    padding:20px 20px 22px;
+    border:1px solid rgba(255,255,255,0.06);
+  }
+  h2{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-size:17px;
+    margin:0 0 4px;
+    color:var(--fog);
+  }
+  .card-sub{
+    font-size:13px;
+    color:rgba(245,241,232,0.55);
+    margin:0 0 16px;
+    line-height:1.5;
+  }
+
+  .time-row{display:flex;gap:12px;margin-bottom:12px;}
+  .time-btn{
+    flex:1;
+    min-height:64px;
+    background:rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.09);
+    border-radius:12px;
+    padding:14px 14px;
+    text-align:left;
+    color:var(--fog);
+    cursor:pointer;
+    transition:background 0.15s ease, transform 0.1s ease;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  .time-btn:hover{background:rgba(255,255,255,0.07);}
+  .time-btn:active{transform:scale(0.98);}
+  .time-label{
+    font-size:12px;
+    color:rgba(245,241,232,0.55);
+    display:block;
+    margin-bottom:5px;
+  }
+  .time-value{
+    font-family:'JetBrains Mono',monospace;
+    font-size:18px;
+    font-weight:500;
+  }
+  .time-value.empty{color:rgba(245,241,232,0.35);font-family:'Inter',sans-serif;font-size:14px;font-weight:400;}
+  .icon-wake{color:var(--coral);}
+  .icon-sleep{color:var(--lavender);}
+
+  .anchors{display:flex;flex-direction:column;gap:8px;}
+  .anchor{
+    display:flex;align-items:center;gap:12px;
+    min-height:52px;
+    background:rgba(255,255,255,0.03);
+    border:1px solid rgba(255,255,255,0.07);
+    border-radius:10px;
+    padding:14px;
+    cursor:pointer;
+    transition:background 0.15s ease;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  .anchor:hover{background:rgba(255,255,255,0.06);}
+  .anchor.done{background:rgba(127,169,140,0.14);border-color:rgba(127,169,140,0.35);}
+  .check{
+    width:20px;height:20px;border-radius:6px;
+    border:1.5px solid rgba(245,241,232,0.35);
+    flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;
+  }
+  .anchor.done .check{background:var(--sage);border-color:var(--sage);color:var(--ink);}
+  .anchor-label{font-size:14px;flex:1;}
+  .anchor.done .anchor-label{color:rgba(245,241,232,0.6);text-decoration:line-through;text-decoration-color:rgba(245,241,232,0.3);}
+  .remove-anchor{
+    background:none;border:none;color:rgba(245,241,232,0.3);
+    cursor:pointer;font-size:16px;padding:2px 6px;line-height:1;
+  }
+  .remove-anchor:hover{color:var(--danger);}
+
+  .add-anchor{display:flex;gap:8px;margin-top:12px;}
+  .add-anchor input{
+    flex:1;
+    min-height:46px;
+    background:rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.09);
+    border-radius:10px;
+    padding:10px 12px;
+    color:var(--fog);
+    font-size:14px;
+    font-family:'Inter',sans-serif;
+  }
+  .add-anchor input::placeholder{color:rgba(245,241,232,0.35);}
+  .add-anchor input:focus{outline:none;border-color:var(--coral);}
+  .add-anchor button{
+    min-height:46px;
+    min-width:64px;
+    background:rgba(242,166,90,0.15);
+    border:1px solid rgba(242,166,90,0.4);
+    color:var(--coral);
+    border-radius:10px;
+    padding:0 16px;
+    font-size:13px;
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+    font-weight:500;
+  }
+  .add-anchor button:hover{background:rgba(242,166,90,0.22);}
+
+  .map-row{display:flex;gap:8px;justify-content:space-between;margin-bottom:14px;}
+  .day-dot{
+    flex:1;
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+  }
+  .dot{
+    width:22px;height:22px;border-radius:50%;
+    border:1.5px dashed rgba(245,241,232,0.3);
+  }
+  .dot.filled{
+    background:var(--sage);
+    border:1.5px solid var(--sage);
+  }
+  .dot.today{box-shadow:0 0 0 3px rgba(242,166,90,0.35);}
+  .day-dot span{font-size:10px;color:rgba(245,241,232,0.45);font-family:'JetBrains Mono',monospace;}
+
+  .stats-row{display:flex;gap:12px;margin-top:16px;}
+  .stat{
+    flex:1;
+    background:rgba(255,255,255,0.03);
+    border-radius:10px;
+    padding:12px 14px;
+  }
+  .stat-num{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:500;color:var(--coral);}
+  .stat-label{font-size:11px;color:rgba(245,241,232,0.5);margin-top:2px;}
+
+  .footer-note{
+    margin-top:28px;
+    font-size:12.5px;
+    color:rgba(245,241,232,0.4);
+    line-height:1.6;
+    text-align:center;
+    padding:0 12px;
+  }
+  .reset-link{
+    background:none;border:none;
+    color:rgba(245,241,232,0.4);
+    text-decoration:underline;
+    cursor:pointer;font-size:12.5px;
+    font-family:'Inter',sans-serif;
+    padding:0;
+  }
+  .reset-link:hover{color:var(--danger);}
+
+  .manual-entry{
+    display:none;
+    gap:8px;
+    margin-top:8px;
+  }
+  .manual-entry.open{display:flex;}
+  .manual-entry input{
+    background:rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.09);
+    border-radius:8px;
+    padding:8px 10px;
+    color:var(--fog);
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    width:110px;
+  }
+  .manual-entry button{
+    background:rgba(255,255,255,0.06);
+    border:1px solid rgba(255,255,255,0.12);
+    border-radius:8px;
+    color:var(--fog);
+    padding:0 12px;
+    font-size:12px;
+    cursor:pointer;
+  }
+
+  @media (max-width:420px){
+    .stats-row{flex-wrap:wrap;}
+    .greeting{font-size:22px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="sky" id="sky">
+    <div class="sky-inner">
+      <p class="greeting" id="greeting">Loading…</p>
+      <p class="subline" id="subline"></p>
+      <div class="clock" id="clock"></div>
+    </div>
+  </div>
+
+  <section>
+    <div class="card">
+      <h2>Today</h2>
+      <p class="card-sub">One tiny anchor logged is a win. You don't need the whole day to go right — just this moment.</p>
+
+      <div class="time-row">
+        <button class="time-btn" id="wakeBtn">
+          <span class="time-label icon-wake">Woke up</span>
+          <span class="time-value empty" id="wakeVal">Log it →</span>
+        </button>
+        <button class="time-btn" id="sleepBtn">
+          <span class="time-label icon-sleep">Went to bed</span>
+          <span class="time-value empty" id="sleepVal">Log it →</span>
+        </button>
+      </div>
+      <div class="manual-entry" id="manualEntry">
+        <input type="time" id="manualTime">
+        <button id="manualSave">Save</button>
+        <button id="manualCancel">Cancel</button>
+      </div>
+
+      <div class="anchors" id="anchorList"></div>
+
+      <div class="add-anchor">
+        <input type="text" id="newAnchorInput" placeholder="Add a tiny win, e.g. drank a glass of water">
+        <button id="addAnchorBtn">Add</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>Last 14 days</h2>
+      <p class="card-sub">A filled dot means you showed up in some small way. An empty one just means a gap — not a failure. Gaps don't erase the days you did log.</p>
+      <div class="map-row" id="mapRow"></div>
+      <div class="stats-row">
+        <div class="stat">
+          <div class="stat-num" id="currentRun">0</div>
+          <div class="stat-label">current run (days)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num" id="bestRun">0</div>
+          <div class="stat-label">best run so far</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="footer-note">
+    Built for messy weeks, not perfect ones. Pick one anchor and just try for that — the rest can follow later.<br>
+    <button class="reset-link" id="resetBtn">Clear all my data</button>
+  </p>
+
+</div>
+
+<script>
+const DAY_MS = 86400000;
+let data = {};
+let config = { anchors: [
+  { id: 'a1', label: 'Got out of bed within 30 min of waking' },
+  { id: 'a2', label: 'One hour today without your phone' },
+  { id: 'a3', label: 'Ate at least one real meal' }
+]};
+
+function todayKey(offset=0){
+  const d = new Date();
+  d.setDate(d.getDate()-offset);
+  return d.toISOString().slice(0,10);
+}
+
+function loadAll(){
+  try{
+    const raw = localStorage.getItem('routine:days');
+    data = raw ? JSON.parse(raw) : {};
+  }catch(e){ data = {}; }
+  try{
+    const raw = localStorage.getItem('routine:config');
+    if(raw) config = JSON.parse(raw);
+  }catch(e){ /* use default config */ }
+  render();
+}
+
+function saveDays(){
+  try{ localStorage.setItem('routine:days', JSON.stringify(data)); }
+  catch(e){ console.error('save failed', e); }
+}
+function saveConfig(){
+  try{ localStorage.setItem('routine:config', JSON.stringify(config)); }
+  catch(e){ console.error('save failed', e); }
+}
+
+function getDay(key){
+  if(!data[key]) data[key] = { wake:null, sleep:null, anchors:{} };
+  return data[key];
+}
+
+function hasActivity(day){
+  if(!day) return false;
+  if(day.wake || day.sleep) return true;
+  return Object.values(day.anchors||{}).some(v=>v);
+}
+
+function updateSky(){
+  const now = new Date();
+  const h = now.getHours();
+  const sky = document.getElementById('sky');
+  const greeting = document.getElementById('greeting');
+  const sub = document.getElementById('subline');
+  let bg, greet, sub_text;
+  if(h>=0 && h<5){
+    bg = 'linear-gradient(160deg, #14172E 0%, #1B1F3B 60%, #2E3358 100%)';
+    greet = 'Still up?'; sub_text = 'No judgment. If you can, log what you can and try to wind down — tomorrow starts whenever you wake, not at midnight.';
+  } else if(h>=5 && h<8){
+    bg = 'linear-gradient(160deg, #2E3358 0%, #6B5D8C 55%, #F2A65A 100%)';
+    greet = 'Early start'; sub_text = 'Whatever got you up, you\'re here. Log it while it\'s fresh.';
+  } else if(h>=8 && h<12){
+    bg = 'linear-gradient(160deg, #3A3F66 0%, #8983B0 55%, #F5F1E8 100%)';
+    greet = 'Morning'; sub_text = 'One anchor at a time. You don\'t need the whole day figured out yet.';
+  } else if(h>=12 && h<17){
+    bg = 'linear-gradient(160deg, #2E3358 0%, #8983B0 60%, #F2A65A 100%)';
+    greet = 'Afternoon'; sub_text = 'Still time to log something today, whenever you woke up.';
+  } else if(h>=17 && h<21){
+    bg = 'linear-gradient(160deg, #1B1F3B 0%, #4E4A73 55%, #D97757 100%)';
+    greet = 'Evening'; sub_text = 'A good time to check in before the day slips away.';
+  } else {
+    bg = 'linear-gradient(160deg, #1B1F3B 0%, #2E3358 100%)';
+    greet = 'Late night'; sub_text = 'If you\'re about to sleep, log your bedtime. If not, that\'s okay too.';
+  }
+  sky.style.background = bg;
+  greeting.textContent = greet;
+  sub.textContent = sub_text;
+  document.getElementById('clock').textContent = now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) + ' · ' + now.toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'});
+}
+
+function fmtTime(iso){
+  if(!iso) return null;
+  const d = new Date(iso);
+  return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+
+function renderToday(){
+  const key = todayKey(0);
+  const day = getDay(key);
+
+  const wakeVal = document.getElementById('wakeVal');
+  const sleepVal = document.getElementById('sleepVal');
+  if(day.wake){ wakeVal.textContent = fmtTime(day.wake); wakeVal.classList.remove('empty'); }
+  else { wakeVal.textContent = 'Log it →'; wakeVal.classList.add('empty'); }
+  if(day.sleep){ sleepVal.textContent = fmtTime(day.sleep); sleepVal.classList.remove('empty'); }
+  else { sleepVal.textContent = 'Log it →'; sleepVal.classList.add('empty'); }
+
+  const list = document.getElementById('anchorList');
+  list.innerHTML = '';
+  config.anchors.forEach(a=>{
+    const done = !!day.anchors[a.id];
+    const row = document.createElement('div');
+    row.className = 'anchor' + (done ? ' done' : '');
+    row.innerHTML = `<div class="check">${done ? '<i></i>✓' : ''}</div><div class="anchor-label">${escapeHtml(a.label)}</div><button class="remove-anchor" title="Remove this anchor" data-id="${a.id}">×</button>`;
+    row.addEventListener('click', (e)=>{
+      if(e.target.classList.contains('remove-anchor')) return;
+      day.anchors[a.id] = !day.anchors[a.id];
+      saveDays();
+      renderToday();
+      renderMap();
+    });
+    row.querySelector('.remove-anchor').addEventListener('click', (e)=>{
+      e.stopPropagation();
+      config.anchors = config.anchors.filter(x=>x.id!==a.id);
+      saveConfig();
+      renderToday();
+    });
+    list.appendChild(row);
+  });
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function renderMap(){
+  const mapRow = document.getElementById('mapRow');
+  mapRow.innerHTML = '';
+  let currentRun = 0;
+  let counting = true;
+  let bestRun = 0;
+  let streak = 0;
+
+  const allKeys = Object.keys(data).sort();
+  allKeys.forEach(k=>{
+    if(hasActivity(data[k])){ streak++; bestRun = Math.max(bestRun, streak); }
+    else { streak = 0; }
+  });
+
+  for(let i=13;i>=0;i--){
+    const key = todayKey(i);
+    const day = data[key];
+    const active = hasActivity(day);
+    if(counting){
+      if(active) currentRun++;
+      else if(i>0) counting = false;
+    }
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    const col = document.createElement('div');
+    col.className = 'day-dot';
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (active ? ' filled' : '') + (i===0 ? ' today' : '');
+    dot.title = d.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) + (active ? ' — logged' : ' — no log');
+    const label = document.createElement('span');
+    label.textContent = d.toLocaleDateString([], {weekday:'narrow'});
+    col.appendChild(dot);
+    col.appendChild(label);
+    mapRow.appendChild(col);
+  }
+
+  document.getElementById('currentRun').textContent = currentRun;
+  document.getElementById('bestRun').textContent = bestRun;
+}
+
+function render(){
+  renderToday();
+  renderMap();
+}
+
+let manualTarget = null;
+function openManual(target){
+  manualTarget = target;
+  document.getElementById('manualEntry').classList.add('open');
+  document.getElementById('manualTime').value = new Date().toTimeString().slice(0,5);
+}
+function closeManual(){
+  manualTarget = null;
+  document.getElementById('manualEntry').classList.remove('open');
+}
+
+document.getElementById('wakeBtn').addEventListener('click', ()=>{
+  const key = todayKey(0);
+  getDay(key).wake = new Date().toISOString();
+  saveDays(); render();
+});
+document.getElementById('wakeBtn').addEventListener('dblclick', ()=>openManual('wake'));
+document.getElementById('sleepBtn').addEventListener('click', ()=>{
+  const key = todayKey(0);
+  getDay(key).sleep = new Date().toISOString();
+  saveDays(); render();
+});
+document.getElementById('sleepBtn').addEventListener('dblclick', ()=>openManual('sleep'));
+
+document.getElementById('manualSave').addEventListener('click', ()=>{
+  if(!manualTarget) return;
+  const val = document.getElementById('manualTime').value;
+  if(!val) return closeManual();
+  const [hh,mm] = val.split(':');
+  const d = new Date();
+  d.setHours(parseInt(hh), parseInt(mm), 0, 0);
+  const key = todayKey(0);
+  getDay(key)[manualTarget] = d.toISOString();
+  saveDays(); render(); closeManual();
+});
+document.getElementById('manualCancel').addEventListener('click', closeManual);
+
+document.getElementById('addAnchorBtn').addEventListener('click', ()=>{
+  const input = document.getElementById('newAnchorInput');
+  const val = input.value.trim();
+  if(!val) return;
+  config.anchors.push({ id: 'a' + Date.now(), label: val });
+  input.value = '';
+  saveConfig();
+  renderToday();
+});
+document.getElementById('newAnchorInput').addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') document.getElementById('addAnchorBtn').click();
+});
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  if(!confirm('This clears all logged days and custom anchors on this device. Continue?')) return;
+  try{
+    localStorage.removeItem('routine:days');
+    localStorage.removeItem('routine:config');
+  }catch(e){}
+  data = {};
+  config = { anchors: [
+    { id: 'a1', label: 'Got out of bed within 30 min of waking' },
+    { id: 'a2', label: 'One hour today without your phone' },
+    { id: 'a3', label: 'Ate at least one real meal' }
+  ]};
+  render();
+});
+
+updateSky();
+setInterval(updateSky, 60000);
+loadAll();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
